@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Ink &amp; Hours — monthly smoke</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #173033;
+      --paper: #d9cfbf;
+      --rose: #9b5659;
+      /* One stack for everything. The small labels used to be on a monospace
+         stack, which resolved to a different face on every OS and read as
+         code rather than as part of the painting. */
+      --serif: Georgia, "Times New Roman", "Nimbus Roman", serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { background: #1d2525; }
+    body {
+      margin: 0;
+      min-height: 1000vh;
+      color: var(--ink);
+      background: #1d2525;
+      font-family: var(--serif);
+    }
+
+    .journey { position: relative; height: 1000vh; }
+
+    .scene {
+      position: sticky;
+      top: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100svh;
+      overflow: hidden;
+      isolation: isolate;
+      background: var(--paper);
+    }
+
+    .strip {
+      position: absolute;
+      inset: 0 auto 0 0;
+      display: flex;
+      width: max-content;
+      height: 100%;
+      will-change: transform;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .strip img {
+      display: block;
+      flex: 0 0 auto;
+      width: auto;
+      height: 100%;
+      max-width: none;
+    }
+
+    .background-strip { z-index: 0; filter: blur(.4px); }
+    .water-strip { z-index: 10; }
+    .bridge-strip { z-index: 30; transform: translate3d(0, 0, 0); }
+
+    /* Smoke sits above the sky but BEHIND the locomotive, so the funnel
+       covers the root of the column where it is drawn into the stack. */
+    .smoke {
+      position: absolute;
+      z-index: 15;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .smoke img {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      transition: opacity 900ms ease;
+    }
+
+    .smoke img.visible { opacity: .95; }
+
+    .train {
+      position: absolute;
+      z-index: 20;
+      left: 32.5%;
+      top: 0;
+      display: block;
+      width: min(82vw, 1280px);
+      height: auto;
+      max-width: none;
+      transform: translate3d(-50%, 0, 0);
+      pointer-events: none;
+      user-select: none;
+      filter: drop-shadow(0 5px 4px rgb(20 28 27 / 14%));
+    }
+
+    .paper-grain {
+      position: absolute;
+      z-index: 45;
+      inset: 0;
+      pointer-events: none;
+      opacity: .16;
+      mix-blend-mode: multiply;
+      background-image:
+        repeating-radial-gradient(circle at 23% 37%, rgb(28 43 42 / 9%) 0 0.45px, transparent .65px 3px),
+        linear-gradient(90deg, rgb(255 255 255 / 8%), transparent 28%, rgb(62 75 69 / 5%) 71%, transparent);
+    }
+
+    .title {
+      position: absolute;
+      z-index: 50;
+      top: clamp(24px, 5vh, 58px);
+      left: 50%;
+      width: min(90vw, 650px);
+      transform: translateX(-50%);
+      text-align: center;
+      pointer-events: none;
+      transition: opacity .4s ease;
+    }
+
+    .eyebrow {
+      margin: 0 0 .7rem;
+      color: var(--rose);
+      font: 600 clamp(8px, .72vw, 11px)/1.2 var(--serif);
+      letter-spacing: .32em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(25px, 3.1vw, 50px);
+      font-weight: 500;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    /* Only the two highlighted descriptions are named, per the design. */
+    .legend {
+      position: absolute;
+      z-index: 50;
+      top: clamp(20px, 4vh, 46px);
+      right: clamp(18px, 3vw, 46px);
+      width: min(74vw, 260px);
+      text-align: right;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity .5s ease;
+    }
+
+    .ready .legend { opacity: 1; }
+
+    .legend-month {
+      margin: 0;
+      color: rgb(22 47 48 / 72%);
+      font: 600 clamp(10px, .95vw, 14px)/1.2 var(--serif);
+      letter-spacing: .3em;
+      text-transform: uppercase;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: baseline;
+      justify-content: flex-end;
+      gap: .5rem;
+      margin: 0 0 .3rem;
+      font-size: clamp(11px, 1.05vw, 16px);
+      line-height: 1.3;
+      transition: opacity .5s ease;
+    }
+
+    .legend-item b { font-weight: 500; }
+
+    .legend-item .pct {
+      color: rgb(22 47 48 / 55%);
+      font: 600 10px/1 var(--serif);
+    }
+
+    .legend-item .dot {
+      flex: 0 0 auto;
+      align-self: center;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+
+    .legend-meta {
+      margin: .7rem 0 0;
+      color: rgb(22 47 48 / 45%);
+      font: 500 9px/1.5 var(--serif);
+      letter-spacing: .1em;
+    }
+
+    .scroll-cue {
+      position: absolute;
+      z-index: 60;
+      right: clamp(14px, 2vw, 30px);
+      bottom: clamp(14px, 3vh, 28px);
+      display: grid;
+      grid-template-columns: auto 4px;
+      align-items: end;
+      gap: 10px;
+      color: rgb(22 47 48 / 68%);
+      font: 600 9px/1 var(--serif);
+      letter-spacing: .18em;
+      text-transform: uppercase;
+    }
+
+    .progress-track {
+      position: relative;
+      width: 3px;
+      height: 72px;
+      overflow: hidden;
+      background: rgb(22 47 48 / 16%);
+    }
+
+    .progress-bar {
+      position: absolute;
+      inset: 0;
+      background: var(--rose);
+      transform: scaleY(0);
+      transform-origin: 50% 0;
+      will-change: transform;
+    }
+
+    .loading {
+      position: absolute;
+      z-index: 80;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: var(--paper);
+      color: rgb(22 47 48 / 55%);
+      font: 10px/1 var(--serif);
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      transition: opacity .45s ease, visibility .45s ease;
+    }
+
+    .ready .loading { opacity: 0; visibility: hidden; }
+
+    @media (max-width: 720px) {
+      body, .journey { min-height: 800vh; height: 800vh; }
+      .train { width: 112vw; }
+      .title { top: 5vh; }
+      .legend { top: auto; bottom: 108px; width: 66vw; }
+      .scroll-cue { bottom: 18px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .title, .loading, .legend, .smoke img { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="journey" id="journey">
+    <section class="scene" id="scene" aria-label="An ink-painted steam train crossing a scrolling stone viaduct, its smoke drawn from six years of recorded time">
+      <div class="strip background-strip" id="backgroundStrip" aria-hidden="true">
+        <img src="../assets/background-distant-loop-v5.png" alt="">
+        <img src="../assets/background-distant-loop-v5.png" alt="">
+        <img src="../assets/background-distant-loop-v5.png" alt="">
+      </div>
+
+      <div class="strip water-strip" id="waterStrip" aria-hidden="true">
+        <img src="../assets/water-loop-v1.png" alt="">
+        <img src="../assets/water-loop-v1.png" alt="">
+        <img src="../assets/water-loop-v1.png" alt="">
+      </div>
+
+      <div class="smoke" id="smoke" aria-hidden="true">
+        <img id="smokeA" alt="">
+        <img id="smokeB" alt="">
+      </div>
+
+      <div class="strip bridge-strip" id="bridgeStrip" aria-hidden="true">
+        <img src="../assets/bridge-loop-v7-2x.png" alt="">
+        <img src="../assets/bridge-loop-v7-2x.png" alt="">
+        <img src="../assets/bridge-loop-v7-2x.png" alt="">
+      </div>
+
+      <img class="train" id="train" src="../assets/train-complete-v1.png" alt="A dark green steam train">
+
+      <header class="title" id="title">
+        <p class="eyebrow">A record of time in motion</p>
+        <h1>Ink &amp; Hours</h1>
+      </header>
+
+      <aside class="legend" id="legend">
+        <p class="legend-month" id="legendMonth"></p>
+        <div id="legendItems"></div>
+        <p class="legend-meta" id="legendMeta"></p>
+      </aside>
+
+      <div class="paper-grain" aria-hidden="true"></div>
+
+      <div class="scroll-cue" aria-hidden="true">
+        <span>Scroll to travel</span>
+        <span class="progress-track"><span class="progress-bar" id="progressBar"></span></span>
+      </div>
+
+      <div class="loading" id="loading">Preparing the journey</div>
+    </section>
+  </main>
+
+  <!-- Loaded as a script, not fetched, so the page also works from file:// -->
+  <script src="../data/smoke-plates-v1.js"></script>
+  <script>
+    (() => {
+      const scene = document.querySelector('#scene');
+      const journey = document.querySelector('#journey');
+      const backgroundStrip = document.querySelector('#backgroundStrip');
+      const waterStrip = document.querySelector('#waterStrip');
+      const bridgeStrip = document.querySelector('#bridgeStrip');
+      const train = document.querySelector('#train');
+      const title = document.querySelector('#title');
+      const progressBar = document.querySelector('#progressBar');
+      const smoke = document.querySelector('#smoke');
+      const smokeLayers = [document.querySelector('#smokeA'), document.querySelector('#smokeB')];
+      const legendMonth = document.querySelector('#legendMonth');
+      const legendItems = document.querySelector('#legendItems');
+      const legendMeta = document.querySelector('#legendMeta');
+      const loadingEl = document.querySelector('#loading');
+
+      // The palette carries the meaning now: hue band says what kind of time it
+      // was, brightness says which two descriptions led the month. Naming them
+      // as well was belt and braces. Set true to bring the detail back.
+      const LEGEND_DETAIL = false;
+
+      const TRAIN_WHEEL_CONTACT_IN_SOURCE = 425 / 724;
+      const DECK_HEIGHT = 0.588;
+      const BACKGROUND_SPEED = 0.05;
+      const FOREGROUND_SPEED = 0.20;
+      const WHEEL_RAIL_OVERLAP = 14.5;
+
+      let backgroundTileWidth = 1;
+      let waterTileWidth = 1;
+      let bridgeTileWidth = 1;
+      let targetTravel = 0;
+      let currentTravel = 0;
+      let progress = 0;
+      let raf = 0;
+
+      let manifest = null;
+      let monthIndex = -1;
+      let frontLayer = 0;
+      let placeAttempts = 0;
+      let revealed = false;
+      const loaded = new Map();
+
+      const modulo = (value, divisor) => ((value % divisor) + divisor) % divisor;
+
+      function loadPlate(index) {
+        const entry = manifest.months[index];
+        if (loaded.has(entry.plate)) return loaded.get(entry.plate);
+        const promise = new Promise(resolve => {
+          const image = new Image();
+          image.addEventListener('load', () => resolve(entry.plate), { once: true });
+          image.addEventListener('error', () => resolve(entry.plate), { once: true });
+          image.src = '../assets/' + entry.plate;
+        });
+        loaded.set(entry.plate, promise);
+        return promise;
+      }
+
+      // The plume is pinned to the funnel: the manifest records where the
+      // chimney sits inside the plate, so the same plate lands correctly at
+      // any viewport size.
+      function placeSmoke() {
+        if (!manifest) return;
+        const sceneRect = scene.getBoundingClientRect();
+        const trainRect = train.getBoundingClientRect();
+        // On first paint the train may not be laid out yet, which would place
+        // the plume at zero size in the corner. Retry - on a timer, not on a
+        // frame, because a backgrounded tab never produces frames.
+        if (!trainRect.width || !trainRect.height) {
+          if (placeAttempts++ < 80) setTimeout(placeSmoke, 100);
+          return;
+        }
+        placeAttempts = 0;
+        const [plateW, plateH] = manifest.plate_size;
+        const [chimX, chimY] = manifest.chimney_in_plate;
+        const [funnelU, funnelV] = manifest.funnel_in_train;
+
+        const width = trainRect.width * manifest.plume_to_train;
+        const scale = width / plateW;
+        const funnelX = trainRect.left - sceneRect.left + trainRect.width * funnelU;
+        const funnelY = trainRect.top - sceneRect.top + trainRect.height * funnelV;
+
+        smoke.style.width = `${width}px`;
+        smoke.style.height = `${plateH * scale}px`;
+        smoke.style.left = `${funnelX - chimX * scale}px`;
+        smoke.style.top = `${funnelY - chimY * scale}px`;
+      }
+
+      function renderLegend(entry) {
+        legendMonth.textContent = entry.label;
+        legendItems.innerHTML = '';
+        if (!LEGEND_DETAIL) {
+          legendMeta.textContent = '';
+          return;
+        }
+        entry.top2.forEach(item => {
+          const row = document.createElement('p');
+          row.className = 'legend-item';
+          row.innerHTML =
+            `<span class="pct">${(item.share * 100).toFixed(1)}%</span>` +
+            `<b></b>` +
+            `<span class="dot" style="background:${item.colour}"></span>`;
+          row.querySelector('b').textContent = item.description;
+          legendItems.append(row);
+        });
+        legendMeta.textContent =
+          `${entry.hours.toLocaleString()} h · ${entry.descriptions} activities`;
+      }
+
+      async function showMonth(index) {
+        if (!manifest || index === monthIndex) return;
+        monthIndex = index;
+        const entry = manifest.months[index];
+        await loadPlate(index);
+        if (monthIndex !== index) return;          // scrolled on while loading
+
+        const next = 1 - frontLayer;
+        smokeLayers[next].src = '../assets/' + entry.plate;
+        smokeLayers[next].classList.add('visible');
+        smokeLayers[frontLayer].classList.remove('visible');
+        frontLayer = next;
+        renderLegend(entry);
+
+        if (index + 1 < manifest.months.length) loadPlate(index + 1);
+        if (index > 0) loadPlate(index - 1);
+      }
+
+      function measure() {
+        backgroundTileWidth = backgroundStrip.firstElementChild.getBoundingClientRect().width || 1;
+        waterTileWidth = waterStrip.firstElementChild.getBoundingClientRect().width || 1;
+        bridgeTileWidth = bridgeStrip.firstElementChild.getBoundingClientRect().width || 1;
+
+        const sceneHeight = scene.clientHeight;
+        const trainRect = train.getBoundingClientRect();
+        const baseline = sceneHeight * DECK_HEIGHT;
+        train.style.top = `${baseline - trainRect.height * TRAIN_WHEEL_CONTACT_IN_SOURCE + WHEEL_RAIL_OVERLAP}px`;
+        placeSmoke();
+        updateScroll();
+        render(true);
+      }
+
+      function updateScroll() {
+        const rect = journey.getBoundingClientRect();
+        const scrollable = Math.max(1, journey.offsetHeight - scene.clientHeight);
+        progress = Math.min(1, Math.max(0, -rect.top / scrollable));
+
+        targetTravel = progress * bridgeTileWidth * 20;
+        progressBar.style.transform = `scaleY(${progress})`;
+        title.style.opacity = String(Math.max(0, 1 - progress * 5));
+
+        if (manifest) {
+          const count = manifest.months.length;
+          showMonth(Math.min(count - 1, Math.floor(progress * count)));
+        }
+
+        if (!raf) raf = requestAnimationFrame(() => render(false));
+      }
+
+      function render(immediate) {
+        raf = 0;
+        const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        currentTravel = immediate || reduceMotion
+          ? targetTravel
+          : currentTravel + (targetTravel - currentTravel) * 0.14;
+
+        const backgroundX = -modulo(currentTravel * BACKGROUND_SPEED, backgroundTileWidth);
+        const waterX = -modulo(currentTravel * FOREGROUND_SPEED, waterTileWidth);
+        const bridgeX = -modulo(currentTravel * FOREGROUND_SPEED, bridgeTileWidth);
+        backgroundStrip.style.transform = `translate3d(${backgroundX}px, 0, 0)`;
+        waterStrip.style.transform = `translate3d(${waterX}px, 0, 0)`;
+        bridgeStrip.style.transform = `translate3d(${bridgeX}px, 0, 0)`;
+
+        if (Math.abs(targetTravel - currentTravel) > 0.1 && !reduceMotion) {
+          raf = requestAnimationFrame(() => render(false));
+        }
+      }
+
+      addEventListener('scroll', updateScroll, { passive: true });
+      addEventListener('resize', measure);
+
+      // requestAnimationFrame does NOT fire while a tab is backgrounded or
+      // otherwise not compositing, so gating the reveal on it left the page
+      // stuck on "Preparing the journey" indefinitely. Ask for a frame, but
+      // also fall back to a timer, and make the work idempotent.
+      function reveal() {
+        if (revealed) return;
+        revealed = true;
+        measure();
+        document.body.classList.add('ready');
+        window.__readyAt = Math.round(performance.now());
+        // Do not leave the overlay's removal to a CSS transition either: a
+        // transition does not advance while the tab is not compositing, which
+        // would keep "Preparing the journey" on screen over a finished scene.
+        setTimeout(() => { loadingEl.style.display = 'none'; }, 500);
+      }
+
+      function scheduleReveal() {
+        requestAnimationFrame(reveal);
+        setTimeout(reveal, 250);
+      }
+
+      // The scene must never sit on "Preparing the journey" forever. The most
+      // likely cause is opening this file directly: over file:// the manifest
+      // fetch fails, and previously that left the loader up with no
+      // explanation. Now it says so, and the painting still appears.
+      function failSoft(message) {
+        loadingEl.textContent = message;
+        loadingEl.style.background = 'transparent';
+        setTimeout(reveal, 4000);
+      }
+
+      const sceneImages = [...document.images].filter(image => image.src);
+      const imagesReady = Promise.all(sceneImages.map(image => image.complete
+        ? Promise.resolve()
+        : new Promise(resolve => {
+            image.addEventListener('load', resolve, { once: true });
+            image.addEventListener('error', resolve, { once: true });
+          })
+      ));
+
+      // Belt and braces: reveal after 8s whatever happens.
+      const watchdog = setTimeout(reveal, 8000);
+
+      // The <script> tag above defines window.SMOKE_PLATES. Fetching the JSON
+      // is only a fallback for the case where that file is missing.
+      const manifestReady = window.SMOKE_PLATES
+        ? Promise.resolve(window.SMOKE_PLATES)
+        : fetch('../data/smoke-plates-v1.json').then(r => r.json()).catch(() => null);
+
+      Promise.all([manifestReady, imagesReady]).then(async ([data]) => {
+        clearTimeout(watchdog);
+        if (!data) {
+          failSoft('Could not read data/smoke-plates-v1.js — run scripts/build_month_plates.py');
+          scheduleReveal();
+          return;
+        }
+        manifest = data;
+        await loadPlate(0);
+        await showMonth(0);
+        scheduleReveal();
+      }).catch(() => {
+        clearTimeout(watchdog);
+        failSoft('Something failed while loading');
+        scheduleReveal();
+      });
+
+      // Late web-font or image settling can change the train's box.
+      addEventListener('load', () => setTimeout(measure, 0));
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Ink-scroll train journey — v2</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #173033;
+      --paper: #d9cfbf;
+      --rose: #9b5659;
+    }
+
+    * { box-sizing: border-box; }
+    html { background: #1d2525; }
+    body {
+      margin: 0;
+      min-height: 1000vh;
+      color: var(--ink);
+      background: #1d2525;
+      font-family: Georgia, "Times New Roman", serif;
+    }
+
+    .journey {
+      position: relative;
+      height: 1000vh;
+    }
+
+    .scene {
+      position: sticky;
+      top: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100svh;
+      overflow: hidden;
+      isolation: isolate;
+      background: var(--paper);
+    }
+
+    .strip {
+      position: absolute;
+      inset: 0 auto 0 0;
+      display: flex;
+      width: max-content;
+      height: 100%;
+      will-change: transform;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .strip img {
+      display: block;
+      flex: 0 0 auto;
+      width: auto;
+      height: 100%;
+      max-width: none;
+    }
+
+    .background-strip {
+      z-index: 0;
+      filter: blur(.4px);
+    }
+
+    .water-strip { z-index: 10; }
+
+    .bridge-strip {
+      z-index: 30;
+      transform: translate3d(0, 0, 0);
+    }
+
+    .train {
+      position: absolute;
+      z-index: 20;
+      left: 32.5%;
+      top: 0;
+      display: block;
+      width: min(82vw, 1280px);
+      height: auto;
+      max-width: none;
+      transform: translate3d(-50%, 0, 0);
+      pointer-events: none;
+      user-select: none;
+      filter: drop-shadow(0 5px 4px rgb(20 28 27 / 14%));
+    }
+
+    .paper-grain {
+      position: absolute;
+      z-index: 45;
+      inset: 0;
+      pointer-events: none;
+      opacity: .16;
+      mix-blend-mode: multiply;
+      background-image:
+        repeating-radial-gradient(circle at 23% 37%, rgb(28 43 42 / 9%) 0 0.45px, transparent .65px 3px),
+        linear-gradient(90deg, rgb(255 255 255 / 8%), transparent 28%, rgb(62 75 69 / 5%) 71%, transparent);
+    }
+
+    .title {
+      position: absolute;
+      z-index: 50;
+      top: clamp(24px, 5vh, 58px);
+      left: 50%;
+      width: min(90vw, 650px);
+      transform: translateX(-50%);
+      text-align: center;
+      pointer-events: none;
+      transition: opacity .4s ease;
+    }
+
+    .eyebrow {
+      margin: 0 0 .7rem;
+      color: var(--rose);
+      font: 600 clamp(8px, .72vw, 11px)/1.2 ui-monospace, SFMono-Regular, Consolas, monospace;
+      letter-spacing: .32em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(25px, 3.1vw, 50px);
+      font-weight: 500;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .scroll-cue {
+      position: absolute;
+      z-index: 60;
+      right: clamp(14px, 2vw, 30px);
+      bottom: clamp(14px, 3vh, 28px);
+      display: grid;
+      grid-template-columns: auto 4px;
+      align-items: end;
+      gap: 10px;
+      color: rgb(22 47 48 / 68%);
+      font: 600 9px/1 ui-monospace, SFMono-Regular, Consolas, monospace;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+    }
+
+    .progress-track {
+      position: relative;
+      width: 3px;
+      height: 72px;
+      overflow: hidden;
+      background: rgb(22 47 48 / 16%);
+    }
+
+    .progress-bar {
+      position: absolute;
+      inset: 0;
+      background: var(--rose);
+      transform: scaleY(0);
+      transform-origin: 50% 0;
+      will-change: transform;
+    }
+
+    .loading {
+      position: absolute;
+      z-index: 80;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: var(--paper);
+      color: rgb(22 47 48 / 55%);
+      font: 10px/1 ui-monospace, SFMono-Regular, Consolas, monospace;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      transition: opacity .45s ease, visibility .45s ease;
+    }
+
+    .ready .loading { opacity: 0; visibility: hidden; }
+
+    @media (max-width: 720px) {
+      body, .journey { min-height: 800vh; height: 800vh; }
+      .train { width: 112vw; }
+      .title { top: 5vh; }
+      .scroll-cue { bottom: 18px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .title, .loading { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="journey" id="journey">
+    <section class="scene" id="scene" aria-label="An ink-painted steam train crossing a scrolling stone viaduct">
+      <div class="strip background-strip" id="backgroundStrip" aria-hidden="true">
+        <img src="../assets/background-distant-loop-v5.png" alt="">
+        <img src="../assets/background-distant-loop-v5.png" alt="">
+        <img src="../assets/background-distant-loop-v5.png" alt="">
+      </div>
+
+      <div class="strip water-strip" id="waterStrip" aria-hidden="true">
+        <img src="../assets/water-loop-v1.png" alt="">
+        <img src="../assets/water-loop-v1.png" alt="">
+        <img src="../assets/water-loop-v1.png" alt="">
+      </div>
+
+      <div class="strip bridge-strip" id="bridgeStrip" aria-hidden="true">
+        <img src="../assets/bridge-loop-v7-2x.png" alt="">
+        <img src="../assets/bridge-loop-v7-2x.png" alt="">
+        <img src="../assets/bridge-loop-v7-2x.png" alt="">
+      </div>
+
+      <img class="train" id="train" src="../assets/train-complete-v1.png" alt="A dark green steam train">
+
+      <header class="title" id="title">
+        <p class="eyebrow">A record of time in motion</p>
+        <h1>Ink &amp; Hours</h1>
+      </header>
+
+      <div class="paper-grain" aria-hidden="true"></div>
+
+      <div class="scroll-cue" aria-hidden="true">
+        <span>Scroll to travel</span>
+        <span class="progress-track"><span class="progress-bar" id="progressBar"></span></span>
+      </div>
+
+      <div class="loading" id="loading">Preparing the journey</div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const scene = document.querySelector('#scene');
+      const journey = document.querySelector('#journey');
+      const backgroundStrip = document.querySelector('#backgroundStrip');
+      const waterStrip = document.querySelector('#waterStrip');
+      const bridgeStrip = document.querySelector('#bridgeStrip');
+      const train = document.querySelector('#train');
+      const title = document.querySelector('#title');
+      const progressBar = document.querySelector('#progressBar');
+      const images = [...document.images];
+
+      const TRAIN_WHEEL_CONTACT_IN_SOURCE = 425 / 724;
+      const DECK_HEIGHT = 0.588;
+      const BACKGROUND_SPEED = 0.02;
+      const FOREGROUND_SPEED = 0.20;
+      const WHEEL_RAIL_OVERLAP = 14.5;
+
+      let backgroundTileWidth = 1;
+      let waterTileWidth = 1;
+      let bridgeTileWidth = 1;
+      let targetTravel = 0;
+      let currentTravel = 0;
+      let progress = 0;
+      let raf = 0;
+
+      const modulo = (value, divisor) => ((value % divisor) + divisor) % divisor;
+
+      function measure() {
+        backgroundTileWidth = backgroundStrip.firstElementChild.getBoundingClientRect().width || 1;
+        waterTileWidth = waterStrip.firstElementChild.getBoundingClientRect().width || 1;
+        bridgeTileWidth = bridgeStrip.firstElementChild.getBoundingClientRect().width || 1;
+
+        const sceneHeight = scene.clientHeight;
+        const trainRect = train.getBoundingClientRect();
+        const baseline = sceneHeight * DECK_HEIGHT;
+        train.style.top = `${baseline - trainRect.height * TRAIN_WHEEL_CONTACT_IN_SOURCE + WHEEL_RAIL_OVERLAP}px`;
+        updateScroll();
+        render(true);
+      }
+
+      function updateScroll() {
+        const rect = journey.getBoundingClientRect();
+        const scrollable = Math.max(1, journey.offsetHeight - scene.clientHeight);
+        progress = Math.min(1, Math.max(0, -rect.top / scrollable));
+
+        // Six bridge tiles across the complete journey gives plentiful motion
+        // without turning the ink painting into a high-speed conveyor belt.
+        targetTravel = progress * bridgeTileWidth * 20;
+        progressBar.style.transform = `scaleY(${progress})`;
+        title.style.opacity = String(Math.max(0, 1 - progress * 5));
+
+        if (!raf) raf = requestAnimationFrame(() => render(false));
+      }
+
+      function render(immediate) {
+        raf = 0;
+        const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        currentTravel = immediate || reduceMotion
+          ? targetTravel
+          : currentTravel + (targetTravel - currentTravel) * 0.14;
+
+        const backgroundX = -modulo(currentTravel * BACKGROUND_SPEED, backgroundTileWidth);
+        const waterX = -modulo(currentTravel * FOREGROUND_SPEED, waterTileWidth);
+        const bridgeX = -modulo(currentTravel * FOREGROUND_SPEED, bridgeTileWidth);
+        backgroundStrip.style.transform = `translate3d(${backgroundX}px, 0, 0)`;
+        waterStrip.style.transform = `translate3d(${waterX}px, 0, 0)`;
+        bridgeStrip.style.transform = `translate3d(${bridgeX}px, 0, 0)`;
+
+        if (Math.abs(targetTravel - currentTravel) > 0.1 && !reduceMotion) {
+          raf = requestAnimationFrame(() => render(false));
+        }
+      }
+
+      addEventListener('scroll', updateScroll, { passive: true });
+      addEventListener('resize', measure);
+
+      Promise.all(images.map(image => image.complete
+        ? Promise.resolve()
+        : new Promise(resolve => {
+            image.addEventListener('load', resolve, { once: true });
+            image.addEventListener('error', resolve, { once: true });
+          })
+      )).then(() => {
+        measure();
+        document.body.classList.add('ready');
+      });
+    })();
+  </script>
+</body>
+</html>

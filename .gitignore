@@ -1,0 +1,28 @@
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+
+# Time-tracking exports are personal. Every CSV is ignored by default; the
+# synthetic one is force-added (git add -f) so it can ship. This way dropping a
+# real Toggl export into the project cannot commit it by accident.
+*.csv
+
+# Derived from whatever CSV is present, so it inherits that data. Regenerate
+# with: python scripts/build_description_daily_2026.py
+data/description-daily-*.json
+
+# The full manifest carries activity names. Only the lean .js, which carries
+# just month labels and plate paths, is committed.
+data/smoke-plates-v1.json
+
+# Diagnostic output, regenerated on demand
+references/puff-plume-v1/
+references/ink-plume-v1/
+references/stream-partition-v1/
+references/chroma-sweep/
+references/pastel-sweep/
+references/muted-chroma-sweep/
+references/palette-ink-v1/
+references/scheme-compare/
+references/month-variation-v2/
