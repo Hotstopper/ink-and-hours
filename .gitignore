@@ -26,3 +26,13 @@ references/muted-chroma-sweep/
 references/palette-ink-v1/
 references/scheme-compare/
 references/month-variation-v2/
+references/puff-field-v1/
+
+# Local virtualenv. Debian strips ensurepip, so this is bootstrapped with
+# get-pip.py rather than `python3 -m venv` alone - see README.
+.venv/
+
+# The puff field is derived from whatever CSV is present, so it inherits that
+# data. Regenerate with: .venv/bin/python scripts/build_puff_table.py
+data/puff-field-v1.npz
+data/puff-table-v1.*

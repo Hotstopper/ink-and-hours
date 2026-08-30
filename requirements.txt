@@ -1,0 +1,6 @@
+# The renderer needs numpy >= 2 (np.trapezoid) and a scipy built against it.
+# Debian's python3-scipy is compiled for numpy 1.x, so a system install of
+# numpy 2 breaks scipy.ndimage - use the venv, not dist-packages.
+numpy>=2.0
+scipy>=1.14
+pillow>=10.0

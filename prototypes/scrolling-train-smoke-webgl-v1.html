@@ -1,0 +1,42 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Ink &amp; Hours — continuous smoke</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="webgl/style.css">
+
+<div class="journey" id="journey">
+  <section class="scene" id="scene">
+    <div class="strip background-strip" id="backgroundStrip">
+      <img src="../assets/background-distant-loop-v5.png" alt=""><img src="../assets/background-distant-loop-v5.png"
+        alt=""><img src="../assets/background-distant-loop-v5.png" alt="">
+    </div>
+    <div class="strip water-strip" id="waterStrip">
+      <img src="../assets/water-loop-v1.png" alt=""><img src="../assets/water-loop-v1.png" alt=""><img
+        src="../assets/water-loop-v1.png" alt="">
+    </div>
+    <canvas id="smoke"></canvas>
+    <img class="train" id="train" src="../assets/train-complete-v1.png" alt="A dark green steam train">
+    <div class="strip bridge-strip" id="bridgeStrip">
+      <img src="../assets/bridge-loop-v7-2x.png" alt=""><img src="../assets/bridge-loop-v7-2x.png" alt=""><img
+        src="../assets/bridge-loop-v7-2x.png" alt="">
+    </div>
+    <div class="paper-grain" aria-hidden="true"></div>
+    <header class="title" id="title">
+      <p class="eyebrow">A record of time in motion</p>
+      <h1>Ink &amp; Hours</h1>
+    </header>
+    <aside class="legend">
+      <p class="legend-month" id="legendMonth"></p>
+    </aside>
+    <div class="hud" id="hud"></div>
+    <div class="loading" id="loading">
+      <p id="loadingText">drawing the smoke…</p>
+    </div>
+  </section>
+</div>
+
+<!-- The manifest is a plain script so it can define window.PUFF_TABLE before
+     the modules run. The renderer itself lives in webgl/ - start at main.js;
+     config.js holds every knob. Needs a server: ./serve.py -->
+<script src="../data/puff-table-v1.js"></script>
+<script type="module" src="webgl/main.js"></script>
